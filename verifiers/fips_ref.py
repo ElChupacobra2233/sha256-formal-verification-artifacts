@@ -218,7 +218,7 @@ def leading_zero_bits(digest_words: Sequence[int]) -> int:
     return total
 
 
-def run_self_test(ref_exe: str | None = DEFAULT_REF_EXE) -> None:
+def run_self_test(ref_exe: str | None = DEFAULT_REF_EXE) -> dict[str, object]:
     # 1. Constants check against NIST FIPS 180-4 spot checks and prime generation
     assert H0[0] == 0x6A09E667 and H0[7] == 0x5BE0CD19, "H0 mismatch"
     assert K[0] == 0x428A2F98 and K[63] == 0xC67178F2, "K mismatch"
@@ -256,8 +256,28 @@ def run_self_test(ref_exe: str | None = DEFAULT_REF_EXE) -> None:
             expected_digest = tuple((iv[i] + states[r][i]) & MASK32 for i in range(8))
             assert digest == expected_digest
 
-    # 4. Cross-check against sha256_ref.exe if available
-    if ref_exe and os.path.isfile(ref_exe):
+    # 4. Mandatory independent cross-check against Python's compiled C/OpenSSL hashlib.sha256
+    boundary_lengths = (0, 1, 55, 56, 57, 63, 64, 65, 119, 120, 127, 128, 129, 255, 256)
+    hashlib_checked = 0
+    for msg_len in boundary_lengths:
+        msg = rng.randbytes(msg_len)
+        py_dig = sha256_bytes(msg, rounds=64)
+        c_dig = hashlib.sha256(msg).digest()
+        assert py_dig == c_dig, f"hashlib boundary cross-check failed at len={msg_len}"
+        hashlib_checked += 1
+    for _ in range(64):
+        msg_len = rng.randint(0, 512)
+        msg = rng.randbytes(msg_len)
+        py_dig = sha256_bytes(msg, rounds=64)
+        c_dig = hashlib.sha256(msg).digest()
+        assert py_dig == c_dig, f"hashlib random cross-check failed at len={msg_len}"
+        hashlib_checked += 1
+
+    # 5. Optional cross-check against external SHA256_REF_BIN if explicitly configured
+    external_ref_ran = False
+    if ref_exe:
+        if not os.path.isfile(ref_exe):
+            raise FileNotFoundError(f"Configured SHA256_REF_BIN does not exist: {ref_exe}")
         res = subprocess.run([ref_exe, "--self-test"], capture_output=True, text=True, check=False)
         assert res.returncode == 0, f"sha256_ref --self-test failed: {res.stderr}"
         iv_hex = words_to_hex(H0)
@@ -275,13 +295,22 @@ def run_self_test(ref_exe: str | None = DEFAULT_REF_EXE) -> None:
             ref_digest = last_line.split("DIGEST=")[1].strip()
             py_digest = words_to_hex(compress_rounds(H0, b1, rounds=r, add_iv=True))
             assert py_digest == ref_digest, f"r={r} digest mismatch: {py_digest} != {ref_digest}"
+        external_ref_ran = True
+
+    return {
+        "nist_vectors": len(vectors),
+        "invertibility_trials": 32,
+        "hashlib_crosschecks": hashlib_checked,
+        "external_ref_ran": external_ref_ran,
+        "external_ref_path": ref_exe if external_ref_ran else None,
+    }
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="FIPS 180-4 SHA-256 reference and round-step verifier")
     parser.add_argument("--self-test", action="store_true", help="Run full self-tests and cross-check")
-    parser.add_argument("--ref-exe", default=DEFAULT_REF_EXE, help="Path to sha256_ref.exe")
-    parser.add_argument("--no-ref-exe", action="store_true", help="Skip sha256_ref.exe cross-check")
+    parser.add_argument("--ref-exe", default=DEFAULT_REF_EXE, help="Optional path to external SHA256_REF_BIN")
+    parser.add_argument("--no-ref-exe", action="store_true", help="Skip optional external SHA256_REF_BIN cross-check")
     parser.add_argument("--compress", nargs=3, metavar=("ROUNDS", "IV_HEX", "BLOCK_HEX"))
     parser.add_argument(
         "--verify-preimage",
@@ -292,9 +321,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.self_test:
-        ref = None if args.no_ref_exe else args.ref_exe
-        run_self_test(ref)
-        print("PASS: fips_ref.py self-tests and sha256_ref.exe cross-checks succeeded.")
+        ref = None if args.no_ref_exe else (args.ref_exe or None)
+        summary = run_self_test(ref)
+        if summary["external_ref_ran"]:
+            ext_status = f"RAN ({summary['external_ref_path']})"
+        elif args.no_ref_exe:
+            ext_status = "SKIPPED (--no-ref-exe)"
+        else:
+            ext_status = "SKIPPED (SHA256_REF_BIN not set)"
+        print(
+            f"PASS: fips_ref.py self-tests succeeded "
+            f"(NIST {summary['nist_vectors']}/{summary['nist_vectors']}, "
+            f"invertibility {summary['invertibility_trials']}/{summary['invertibility_trials']}, "
+            f"hashlib.sha256 C/OpenSSL cross-checks {summary['hashlib_crosschecks']}/{summary['hashlib_crosschecks']}; "
+            f"optional external SHA256_REF_BIN: {ext_status})."
+        )
         return 0
 
     if args.compress:

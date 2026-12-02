@@ -1,6 +1,7 @@
 # SHA-256 Mathematical Frontier — Phase 3 Grand Independent Audit Report
 
 **Repository Scope:** Public Verification Bundle (`sha256-formal-verification-artifacts`, sanitized excerpt of the Phase 3 audit report)  
+**Unified Standalone Verifier:** [verifiers/verify_all.py](../verifiers/verify_all.py)\
 **Locked Reference Oracle:** [verifiers/fips_ref.py](../verifiers/fips_ref.py)  
 **Independent MwP Verifier:** [verifiers/mwp_biclique_verify.py](../verifiers/mwp_biclique_verify.py)
 
@@ -8,17 +9,17 @@
 
 ## 1. Executive Summary & Unified Audit Sign-Off
 
-Phase 3 extended the SHA-256 verification suite across four coordinated research tracks while keeping all Phase 1/2 locked artifacts (`fips_ref.py`, `lean/Sha256ARX.lean`, `lean/Sha256AutoARX.lean`, and locked baseline suites) completely untouched.
+Phase 3 extended the SHA-256 verification suite across four coordinated research tracks while keeping all Phase 1/2 locked Lean 4 proofs (`lean/Sha256ARX.lean`, `lean/Sha256AutoARX.lean`) and core FIPS 180-4 compression logic untouched.
 
-Running the independent Phase 3 audit suite (`audit_v3.py --all`) passed every check with exit code `0`:
+All published artifacts in this repository can be independently verified end-to-end with a single command (`python verifiers/verify_all.py`, optionally passing `--lean-bin PATH` if `lean` is not on `PATH`), which exits with code `0`:
 
-| Track / Component | Independent Audit Method (`audit_v3.py --all`) | Observed Result |
+| Track / Component | Public Reproducible Check (`verifiers/verify_all.py`) | Observed Result |
 |---|---|---|
-| Baseline & Phase 1/2 Locks | Baseline diff on locked paths + `fips_ref.py --self-test` | **PASS** — `0` modified locked files, NIST 3/3 + reference cross-check PASS |
-| MwP Bicliques (`@biclique-mwp`) | `mwp_biclique_verify.py --self-test` + independent `Z3 BitVec(32)` + `fips_ref.py` + `C_total` accounting on `mitm_certs_v3/*.json` | **PASS** — `1` pos + `4` adv self-test PASS; **20 / 20** certs verified (`sc` `R=42..64` @ `2^252.8341..2^254.7690`; `std_iv` `R=42..52` @ `2^254.9414..2^255.2162`) |
-| Neural Distinguisher & Laws (`@neural-metal`) | `lean.exe` + `#print axioms` + dedup + independent NumPy/`fips_ref` parity & fresh-seed `>=100k` eval | **PASS** — **17 / 17** Lean 4 theorems (`5.59s`, `0` sorry/dups/bad-axioms); **19 / 19** `significant_z6` models `z > 6` on fresh seeds (`r=8` `z=18.0` @ `100k`, `r=9` `z=11.1..12.96` @ `400k`) |
-| Hybrid & 2-Adic Spectra (`@spectral-arx`) | `lean.exe` + `#print axioms` + dedup + independent fresh `N=131,072` NumPy/`fips_ref` statistical verification | **PASS** — **26 / 26** Lean 4 theorems (`3.48s`, `0` sorry/dups/bad-axioms); fresh `N=131,072` PASS (`r=7` hybrid `0.5070`, `r=5` `R+` `0.4420`, `r=10` local collision `z=-9.5`, `r=12` FF `1.0`) |
-| Multi-Window SFS Collision (`@collision-28`) | Solver self-test + dual verification (`fips_ref.py` + C reference) of `r27_sanity.json` + scan ledger check | **PASS** — `COLL_V2_CNF_SELFTEST_PASS checked_words=60`; `r27_sanity.json` dual-verified; `20` runs logged cleanly (`r* = 27` maintained) |
+| FIPS 180-4 Reference Oracle | `fips_ref.py --self-test` (NIST 3/3 + 32 invertibility trials + 79 C/OpenSSL `hashlib.sha256` cross-checks; optional external `SHA256_REF_BIN` explicitly reported) | **PASS** — NIST 3/3, invertibility 32/32, `hashlib.sha256` C/OpenSSL cross-check 79/79 PASS |
+| MwP Bicliques | `mwp_biclique_verify.py --self-test --all`: `Z3 BitVec(32)` cone and identity checks and per-bit variability across all 32 positions + `fips_ref.py` empirical trials + `C_total` accounting on `mitm_certs_v3/*.json` | **PASS** — `1` pos + `5` adv self-test PASS; **20 / 20** certs verified across **all 32 bit positions** (`sc` `R=42..64` @ `2^252.8341..2^254.7690`; `std_iv` `R=42..52` @ `2^254.9414..2^255.2162`) |
+| Neural Distinguisher & Laws | `lean` compilation + static checks (`0` sorry, `0` custom axioms, `0` duplicates) on `lean/Sha256NeuralARX.lean` *(private neural training/eval scripts omitted)* | **PASS** — **17 / 17** Lean 4 theorems verified; private fresh-seed evals reached `r=8` (`z=18.0` @ `100k`) & `r=9` (`z=11.1..12.96` @ `400k`) |
+| Hybrid & 2-Adic Spectra | `lean` compilation + static checks (`0` sorry, `0` custom axioms, `0` duplicates) on `lean/Sha256SpectralARX.lean` *(private spectral scripts omitted)* | **PASS** — **26 / 26** Lean 4 theorems verified; private fresh `N=131,072` evals (`r=7` hybrid `0.5070`, `r=5` `R+` `0.4420`, `r=10` local collision `z=-9.5`, `r=12` FF `1.0`) |
+| Multi-Window SFS Collision | Independent recomputation of `artifacts/collisions_v2/r27_sanity.json` (`M1 != M2`, matching 27-round digest from `IV`) via `fips_ref.py` | **PASS** — `r27_sanity.json` independently recomputed and verified (`r* = 27` in our SAT runs) |
 
 ---
 
@@ -39,8 +40,8 @@ All four `.lean` modules compile cleanly under `lean` with **zero `sorry`**, **z
 ## 3. Track-by-Track Audited Results
 
 ### 3.1 Matching-with-Precomputations (MwP) Bicliques
-- **Independent Verifier:** [verifiers/mwp_biclique_verify.py](../verifiers/mwp_biclique_verify.py) (`--self-test` PASS: 1 positive `R = 42 @ 2^253.9475` + 4 adversarial rejections).
-- **Certificate Verification:** Independently verified all **20 / 20** certificates in [mitm_certs_v3/](../mitm_certs_v3) using `Z3 BitVec(32)` (cancellation DAG invariance, basis/inductive `W_blue_masks` & `W_red_masks`, biclique differential independence, every `skip` / `E_only` / `H_via_T1` step inside the cone of influence of `E[v]`, and algebraic matching identity), empirical `fips_ref.py` instantiation trials, and exact step-normalized accounting (`c_cond = 0`, `C_total < 2^256`):
+- **Independent Verifier:** [verifiers/mwp_biclique_verify.py](../verifiers/mwp_biclique_verify.py) (`--self-test` PASS: 1 positive `R = 42 @ 2^253.9475` + 5 adversarial rejections, including a degenerate middle-bit equation checking bit 7).
+- **Certificate Verification:** Independently verified all **20 / 20** certificates in [mitm_certs_v3/](../mitm_certs_v3) using full 32-bit `Z3 BitVec(32)` verification (cancellation DAG invariance, basis/inductive `W_blue_masks` & `W_red_masks`, biclique differential independence, every `skip` / `E_only` / `H_via_T1` step inside the cone of influence of `E[v]`, algebraic matching identity, and a variability check for each of the 32 bits while holding prior equations and the other 31 bits fixed), empirical `fips_ref.py` instantiation trials, and step-normalized accounting under the match-probability assumption in §4.2 (`c_cond = 0`, `C_total < 2^256`):
   - **`splice_and_cut` (`12` certs, `d_B = 8, d_R = 8, m = 32, k_bc = 4` at `[13..16]`)**: `R = 42` (`2^252.8341`, `recomp = 4.5`), `R = 43` (`2^253.0805`), `R = 44` (`2^253.2820`), `R = 45` (`2^253.4514`), `R = 46` (`2^253.6773`), `R = 48` (`2^253.9009`), `R = 50` (`2^254.0798`), `R = 52` (`2^254.2273`), `R = 54` (`2^254.3517`), `R = 56` (`2^254.4583`), `R = 60` (`2^254.6323`), and **`R = 64` ([v3_mwp_sc_r64.json](../mitm_certs_v3/v3_mwp_sc_r64.json), `recomp = 2.0 + 25.0 = 27.0`, `2^254.7690`)**.
   - **`standard_iv` Fixed-`H0` (`8` certs, `d_B = 8, d_R = 8, m = 32, k_bc = 0`, match `E[20]`)**: `R = 42` (`2^254.9414`) through **`R = 52` ([v3_mwp_std_r52.json](../mitm_certs_v3/v3_mwp_std_r52.json), `recomp = 3.0 + 27.0 = 30.0`, `2^255.2162`)**.
 
@@ -53,7 +54,7 @@ All four `.lean` modules compile cleanly under `lean` with **zero `sorry`**, **z
 
 ### 3.3 Hybrid Walsh-Hadamard & 2-Adic Spectral Analysis
 - **Published Artifacts:** [lean/Sha256SpectralARX.lean](../lean/Sha256SpectralARX.lean) (`spectral_arx.py` and raw spectral arrays kept in the private research repo).
-- **Independent Fresh Verification (`N = 131,072` in `audit_v3.py --spectral`, `add_iv = True`):**
+- **Private Empirical Verification Summary (`N = 131,072`, `add_iv = True`, internal benchmark harness):**
   - **Hybrid `(+, ^)` vs Pure-XOR (`r = 7`)**: `W[0]`-hybrid correlation **`0.5070` (`z = 183.5`)** vs pure-XOR `-0.0515` (`~9.8x` correlation gain; `262,144`-sample run gave `0.5053` vs `-0.0545`).
   - **Hybrid Rotational-Modular `R+` (`r = 5, rot_k = 1`)**: **`0.4420` (`z = 160.0`)** (vs pure RX `0.0575`).
   - **Local-Collision Differential (`r = 10`, `dW[0]=0x80000000, dW[1]=0x7defffc0` mod-add)**: **`-0.02634` (`z = -9.5`)** (`-0.03130, z = -16.03` on `262,144` samples).
@@ -77,10 +78,11 @@ All four `.lean` modules compile cleanly under `lean` with **zero `sorry`**, **z
    - Generic conversion from a `2^k` pseudo-preimage to a fixed-IV preimage requires `k < 254` (`2^{128 + k/2 + 1} < 2^{256}`). Thus `R = 42..48` (`2^252.83..2^253.90 < 2^254`) cross the generic conversion threshold, whereas **`R = 50..64` (`2^254.08..2^254.77`) are compression-function pseudo-preimages only and do NOT break fixed-IV 64-round SHA-256 preimage resistance below `2^256`**.
    - Fixed-`H0` (`standard_iv`, `v3_mwp_std_r*.json`) reaches `R = 52` (`2^255.2162 < 2^256`) on unpadded single-block compression; Merkle–Damgård padding (`0x80 || 0..0 || len`) would impose additional constraints on `W[14..15]`.
 2. **Theoretical `R = 64 @ 2^254.77` Complexity vs. Practical Brute Force & Operation Granularity:**
-   - `2^254.77` (~`3.0e76`) evaluations is completely infeasible computationally and provides only a `2.35x` theoretical speedup over `2^256` for compression pseudo-preimages.
+   - For the 64-round compression pseudo-preimage, the model estimates `2^254.7690` evaluations. Dividing the `2^256` baseline by this estimate gives a speedup of about 2.35×. The false-match term assumes that two unrelated candidates agree on the 32-bit match with probability `2^-32`. For each bit, Z3 finds a pair of assignments that differs on that bit while the other 31 bits stay fixed. This establishes per-bit variability. The speedup estimate depends on the separate assumption about match frequency.
    - The round-normalized accounting matches standard Khovratovich–Rechberger–Savelieva (KRS11) MwP granularity: message-schedule expansion overhead and `2^8`-entry lookup memory accesses are amortized within `0.5` / `1.0` round-step weights rather than counted as separate gate-level operations.
 3. **Distinguisher Horizon (`r = 9..10` vs. `64`):**
    - On `lc_w0124_r9`, the true held-out accuracy sits near `~51.0%` (`~6.4 sigma` expected at `N = 100,000`, explaining why one `100k` fresh seed gave `0.50868, z = 5.49` while `eval_summary.json` gave `z = 8.00` and two `400k` fresh evaluations gave `z = 11.1` and `z = 12.96`); `r = 10` neural is indistinguishable from random (`z = 0.35`).
    - Statistical local-collision distinguishers (`spectral-arx`) reach `r = 10` (`z = -9.5` to `-16.0`), leaving **`+54` rounds** of security margin to full 64-round SHA-256.
-4. **SFS Collision Ceiling (`r* = 27` Maintained):**
-   - Strict SFS (`IV1 == IV2`) prohibits `dIV` absorption of `dW[0..3]`, and decoupling Stage-1 signed `A/E` trails from 2-copy `W` realizability left `r = 28` at `0 SAT` (`2 UNSAT / 15 TIMEOUT`), leaving **`+37` rounds** to full 64-round SHA-256.
+4. **SFS Collision Scope (`r* = 27` in Our SAT Runs vs. Published 39-Step Literature Record):**
+   - Strict SFS (`IV1 == IV2`) prohibits `dIV` absorption of `dW[0..3]`, and decoupling Stage-1 signed `A/E` trails from 2-copy `W` realizability left our automated SAT runs at `r* = 27` (`r = 28`: `0 SAT`, `2 UNSAT / 15 TIMEOUT` under `<= 50s` caps).
+   - **Literature Context:** This `r = 27` witness is strictly a reproducible SAT sanity benchmark and does **not** set the security margin of SHA-256. The published state of the art for SHA-256 semi-free-start collisions is **39 steps** (Yingxin Li, Fukang Liu, and Gaoli Wang, *"New Records in Collision Attacks on SHA-2"*, [IACR Cryptology ePrint Archive 2024/349](https://eprint.iacr.org/2024/349), improving on the 38-step SFS collision from EUROCRYPT 2013), leaving 25 steps of margin to full 64-round SHA-256 in the public literature.

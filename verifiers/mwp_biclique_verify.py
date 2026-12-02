@@ -10,6 +10,10 @@ Enforces exact step-level MwP accounting:
       + 2^(d_B + d_R - m) * (R_fp / R)
   ) < 2^256
 
+The false-match term assumes an unrelated pair agrees on the m-bit match with
+probability 2^-m. The per-bit Z3 checks establish that each bit can vary while
+the other bits stay fixed. The match frequency remains a model assumption.
+
 Every skipped round or half-round step in R_recomp_fwd / R_recomp_bwd MUST be proved
 invariant to the opposite color inside the exact cone of influence of the matching
 word/bits v via Z3 BitVec(32) UNSAT AND empirically verified against verifiers/fips_ref.py.
@@ -38,6 +42,16 @@ import fips_ref  # noqa: E402
 MASK32 = 0xFFFFFFFF
 STATE_WORDS = ("A", "B", "C", "D", "E", "F", "G", "H")
 Z3_TIMEOUT_MS = 20000
+
+# The published release inventory is independent of the directory contents.
+RELEASE_CERTIFICATES = {
+    f"v3_mwp_{tag}_r{rounds}.json": (mode, rounds)
+    for tag, mode, round_counts in (
+        ("sc", "splice_and_cut", (42, 43, 44, 45, 46, 48, 50, 52, 54, 56, 60, 64)),
+        ("std", "standard_iv", (42, 43, 44, 45, 46, 48, 50, 52)),
+    )
+    for rounds in round_counts
+}
 
 FWD_STEP_COSTS: dict[str, float] = {
     "skip": 0.0,
@@ -1203,18 +1217,32 @@ def _verify_mwp_biclique(
                 errors.append(f"Equation {eq_id} FAILED Z3 identity proof!")
                 continue
 
-            # Independence from earlier equations
+            # Per-bit variability across all masked positions:
+            # Every bit b in mask_val must be able to toggle independently while all
+            # prior equations AND all other masked bits of this equation remain equal.
             lhs_m2 = _eval_bv_expr(lhs_expr, sym_states_2, ws_m2) & m_bv
             set_bits = [b for b in range(32) if (mask_val >> b) & 1]
-            sample_bits = sorted({set_bits[0], set_bits[-1], set_bits[len(set_bits) // 2]})
-            for b in sample_bits:
-                sind = _new_solver()
-                for p1, p2 in prior_pairs:
-                    sind.add(p1 == p2)
+            sind = _new_solver()
+            for p1, p2 in prior_pairs:
+                sind.add(p1 == p2)
+            ind_ok = True
+            for b in set_bits:
+                other_mask = mask_val ^ (1 << b)
+                sind.push()
+                if other_mask:
+                    om_bv = z3.BitVecVal(other_mask, 32)
+                    sind.add((lhs_m & om_bv) == (lhs_m2 & om_bv))
                 sind.add(z3.Extract(b, b, lhs_m) != z3.Extract(b, b, lhs_m2))
-                if sind.check() != z3.sat:
-                    errors.append(f"Equation {eq_id} bit {b} implied by prior equations")
+                chk = sind.check()
+                sind.pop()
+                if chk != z3.sat:
+                    errors.append(
+                        f"Equation {eq_id} bit {b} not independent of prior equations / other masked bits (Z3={chk})"
+                    )
+                    ind_ok = False
                     break
+            if not ind_ok:
+                continue
             prior_pairs.append((lhs_m, lhs_m2))
             verified_m += bits
         except Exception as exc:
@@ -1730,25 +1758,44 @@ def run_self_test() -> None:
     ok4, errs4, _ = verify_certificate(bad_cost)
     assert not ok4, "Adversarial C_total >= 2^256 unexpectedly PASSED!"
 
+    # Adversarial 5: Degenerate middle bit (bit 7 forced to 0 while claiming full 32-bit mask)
+    bad_bit7 = json.loads(json.dumps(good_cert))
+    bad_bit7["matching"]["equations"][0]["lhs_fwd"] = "(E[35] & 0xffffff7f)"
+    bad_bit7["matching"]["equations"][0]["rhs_bwd"] = "(E[35] & 0xffffff7f)"
+    ok5, errs5, _ = verify_certificate(bad_bit7)
+    assert not ok5, "Adversarial degenerate bit-7 equation unexpectedly PASSED!"
+
     print(
-        f"PASS: mwp_biclique_verify.py self-tests (1 positive R=42 @ 2^{summ['complexity_log2']} + 4 adversarial rejections) succeeded."
+        f"PASS: mwp_biclique_verify.py self-tests (1 positive R=42 @ 2^{summ['complexity_log2']} + 5 adversarial rejections, all 32 bit positions checked) succeeded."
     )
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verify SHA-256 MwP Biclique v3 certificates")
     parser.add_argument("--self-test", action="store_true", help="Run built-in self-tests")
-    parser.add_argument("--all", action="store_true", help="Verify all mitm_certs_v3/*.json")
+    parser.add_argument("--all", action="store_true", help="Require and verify the complete published certificate set")
     parser.add_argument("files", nargs="*", help="Certificate JSON paths or globs")
     args = parser.parse_args(argv)
 
+    paths: list[str] = []
+    release_dir = SCRIPT_DIR.parent / "mitm_certs_v3"
+    if args.all:
+        found = {p.name for p in release_dir.glob("*.json") if p.is_file()}
+        missing = sorted(RELEASE_CERTIFICATES.keys() - found)
+        unexpected = sorted(found - RELEASE_CERTIFICATES.keys())
+        if missing or unexpected:
+            if missing:
+                print("Missing release certificates: " + ", ".join(missing), file=sys.stderr)
+            if unexpected:
+                print("Unexpected release certificates: " + ", ".join(unexpected), file=sys.stderr)
+            return 1
+        paths.extend(str(release_dir / name) for name in sorted(RELEASE_CERTIFICATES))
+
     if args.self_test:
         run_self_test()
-        return 0
+        if not args.all and not args.files:
+            return 0
 
-    paths: list[str] = []
-    if args.all:
-        paths.extend(sorted(glob.glob(str(SCRIPT_DIR.parent / "mitm_certs_v3" / "*.json"))))
     for pat in args.files:
         matched = sorted(glob.glob(pat))
         paths.extend(matched if matched else [pat])
@@ -1761,6 +1808,13 @@ def main(argv: list[str] | None = None) -> int:
     for p in paths:
         with open(p, "r", encoding="utf-8") as fh:
             cert = json.load(fh)
+        path = Path(p)
+        if args.all and path.parent == release_dir and path.name in RELEASE_CERTIFICATES:
+            mode, rounds = RELEASE_CERTIFICATES[path.name]
+            if not isinstance(cert, dict) or (cert.get("mode"), cert.get("rounds")) != (mode, rounds):
+                print(f"[FAIL] {path.name}: expected mode={mode}, rounds={rounds}", file=sys.stderr)
+                all_ok = False
+                continue
         ok, errs, summ = verify_certificate(cert)
         status = "PASS" if ok else "FAIL"
         print(f"[{status}] {Path(p).name}: {summ}")
