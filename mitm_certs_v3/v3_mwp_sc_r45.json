@@ -1,0 +1,478 @@
+{
+  "rounds": 45,
+  "attack_family": "mwp_biclique",
+  "mode": "splice_and_cut",
+  "schedule_basis_start": 6,
+  "match_round": 37,
+  "match_span": 0,
+  "schedule": {
+    "W_blue_masks": [
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0xff000000",
+      "0x0",
+      "0xffffffe0",
+      "0x0",
+      "0xffffffff",
+      "0x0",
+      "0xffffffff",
+      "0xff000000",
+      "0xffffffff",
+      "0xffffffe0",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff"
+    ],
+    "W_red_masks": [
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffc0",
+      "0xff000000",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0x0",
+      "0xff000000",
+      "0x0",
+      "0xffffffe0",
+      "0x0",
+      "0xffffffff",
+      "0x0",
+      "0xffffffff",
+      "0xff000000",
+      "0xffffffff",
+      "0xffffffe0",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff",
+      "0xffffffff"
+    ]
+  },
+  "blue_vars": [
+    {
+      "name": "W[15]",
+      "word_idx": 15,
+      "mask": "0xff000000",
+      "bit_count": 8,
+      "dependent": false
+    },
+    {
+      "name": "W[17]",
+      "word_idx": 17,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[19]",
+      "word_idx": 19,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[21]",
+      "word_idx": 21,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    }
+  ],
+  "red_vars": [
+    {
+      "name": "W[14]",
+      "word_idx": 14,
+      "mask": "0xff000000",
+      "bit_count": 8,
+      "dependent": false
+    },
+    {
+      "name": "W[6]",
+      "word_idx": 6,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[7]",
+      "word_idx": 7,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[8]",
+      "word_idx": 8,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[9]",
+      "word_idx": 9,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[10]",
+      "word_idx": 10,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[11]",
+      "word_idx": 11,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[12]",
+      "word_idx": 12,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    },
+    {
+      "name": "W[13]",
+      "word_idx": 13,
+      "mask": "0xffffffff",
+      "bit_count": 32,
+      "dependent": true
+    }
+  ],
+  "message_cancellations": [
+    {
+      "equation_round": 29,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 14,
+      "compensating_word": 13
+    },
+    {
+      "equation_round": 28,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 13,
+      "compensating_word": 12
+    },
+    {
+      "equation_round": 27,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 12,
+      "compensating_word": 11
+    },
+    {
+      "equation_round": 26,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 11,
+      "compensating_word": 10
+    },
+    {
+      "equation_round": 25,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 10,
+      "compensating_word": 9
+    },
+    {
+      "equation_round": 24,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 9,
+      "compensating_word": 8
+    },
+    {
+      "equation_round": 23,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 8,
+      "compensating_word": 7
+    },
+    {
+      "equation_round": 22,
+      "direction": "forward",
+      "color": "R",
+      "free_word": 7,
+      "compensating_word": 6
+    },
+    {
+      "equation_round": 17,
+      "direction": "backward",
+      "color": "B",
+      "free_word": 15,
+      "compensating_word": 17
+    },
+    {
+      "equation_round": 19,
+      "direction": "backward",
+      "color": "B",
+      "free_word": 17,
+      "compensating_word": 19
+    },
+    {
+      "equation_round": 21,
+      "direction": "backward",
+      "color": "B",
+      "free_word": 19,
+      "compensating_word": 21
+    }
+  ],
+  "mwp_plan": {
+    "fwd_rounds": [
+      {
+        "round": 17,
+        "mode": "skip"
+      },
+      {
+        "round": 18,
+        "mode": "skip"
+      },
+      {
+        "round": 19,
+        "mode": "skip"
+      },
+      {
+        "round": 20,
+        "mode": "skip"
+      },
+      {
+        "round": 21,
+        "mode": "skip"
+      },
+      {
+        "round": 22,
+        "mode": "skip"
+      },
+      {
+        "round": 23,
+        "mode": "skip"
+      },
+      {
+        "round": 24,
+        "mode": "skip"
+      },
+      {
+        "round": 25,
+        "mode": "skip"
+      },
+      {
+        "round": 26,
+        "mode": "skip"
+      },
+      {
+        "round": 27,
+        "mode": "skip"
+      },
+      {
+        "round": 28,
+        "mode": "skip"
+      },
+      {
+        "round": 29,
+        "mode": "skip"
+      },
+      {
+        "round": 30,
+        "mode": "full"
+      },
+      {
+        "round": 31,
+        "mode": "full"
+      },
+      {
+        "round": 32,
+        "mode": "full"
+      },
+      {
+        "round": 33,
+        "mode": "E_only"
+      },
+      {
+        "round": 34,
+        "mode": "E_only"
+      },
+      {
+        "round": 35,
+        "mode": "E_only"
+      },
+      {
+        "round": 36,
+        "mode": "E_only"
+      }
+    ],
+    "bwd_rounds": [
+      {
+        "round": 12,
+        "mode": "skip"
+      },
+      {
+        "round": 11,
+        "mode": "skip"
+      },
+      {
+        "round": 10,
+        "mode": "skip"
+      },
+      {
+        "round": 9,
+        "mode": "skip"
+      },
+      {
+        "round": 8,
+        "mode": "skip"
+      },
+      {
+        "round": 7,
+        "mode": "skip"
+      },
+      {
+        "round": 6,
+        "mode": "skip"
+      },
+      {
+        "round": 5,
+        "mode": "skip"
+      },
+      {
+        "round": 4,
+        "mode": "skip"
+      },
+      {
+        "round": 3,
+        "mode": "skip"
+      },
+      {
+        "round": 2,
+        "mode": "skip"
+      },
+      {
+        "round": 1,
+        "mode": "skip"
+      },
+      {
+        "round": 0,
+        "mode": "skip"
+      },
+      {
+        "round": 44,
+        "mode": "H_via_T1"
+      },
+      {
+        "round": 43,
+        "mode": "H_via_T1"
+      },
+      {
+        "round": 42,
+        "mode": "H_via_T1"
+      },
+      {
+        "round": 41,
+        "mode": "H_via_T1"
+      },
+      {
+        "round": 40,
+        "mode": "H_via_T1"
+      },
+      {
+        "round": 39,
+        "mode": "skip"
+      },
+      {
+        "round": 38,
+        "mode": "skip"
+      },
+      {
+        "round": 37,
+        "mode": "skip"
+      }
+    ]
+  },
+  "matching": {
+    "equations": [
+      {
+        "id": "mwp_E37_32b",
+        "type": "direct",
+        "bits": 32,
+        "mask": "0xffffffff",
+        "lhs_fwd": "E[37]",
+        "rhs_bwd": "E[37]"
+      }
+    ]
+  },
+  "accounting": {
+    "d_B": 8,
+    "d_R": 8,
+    "m": 32,
+    "conditioning_bits_c": 0,
+    "R_pre_fwd": 20,
+    "R_pre_bwd": 21,
+    "R_recomp_fwd": 5.0,
+    "R_recomp_bwd": 2.5,
+    "R_fp": 41,
+    "C_bc": 45.51111111111111,
+    "complexity_log2": 253.4514
+  },
+  "biclique": {
+    "start_round": 13,
+    "length": 4
+  },
+  "placement": "internal"
+}

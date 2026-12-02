@@ -1,0 +1,13 @@
+{
+  "exp_id": "r27_v2_sanity_split16",
+  "round": 27,
+  "arx_opt": 1,
+  "elim_prefix": true,
+  "split_at": 16,
+  "status": "SAT",
+  "verified": true,
+  "IV": "fbcb4ea7c7e5b0e7b5c152043627b085960c46c4a7a8f63db5be3445ae3fefb7",
+  "M1": "f0211e646691f08675c72d592f80c65f003849e1e03f8800e0000001ffffffff4c918b43d9b4017e1bd7fc62fceaaf307976287154b8a6fedfef5eabb11cc172",
+  "M2": "f0211e646691f08675c72d592f80c65f003849e1e03f8800e0000001ffffffff4c90cb4309b3d6fefa187b84bbbe9da3c8f1edb954b8a6fedfef5eabb11cc172",
+  "digest": "c1e5cf49ac0755be3d80be5699fed56c5a8dbb5a73d99d8e091250693c61d5be"
+}
